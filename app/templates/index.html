@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinTrack — Controle Financeiro + Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
+  <div class="max-w-6xl mx-auto px-4 py-8 space-y-8">
+    <!-- Cabeçalho e Filtros -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-6">
+      <div>
+        <h1 class="text-3xl font-bold tracking-tight text-white">FinTrack</h1>
+        <p class="text-slate-400 text-sm mt-1">Controle financeiro pessoal, análise por categoria e exportação de relatórios.</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-2 bg-slate-900 border border-slate-800 rounded-lg px-3 py-2">
+          <label for="monthFilter" class="text-xs text-slate-400 uppercase tracking-wider">Mês:</label>
+          <input
+            type="month"
+            id="monthFilter"
+            class="bg-transparent text-sm text-slate-100 focus:outline-none"
+          />
+          <button
+            id="clearFilterBtn"
+            type="button"
+            class="text-xs text-indigo-400 hover:text-indigo-300 ml-1"
+            title="Mostrar todos os meses"
+          >
+            Todos
+          </button>
+        </div>
+
+        <button
+          id="exportCsvBtn"
+          type="button"
+          class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium px-4 py-2 rounded-lg transition shadow-sm"
+        >
+          Exportar CSV
+        </button>
+      </div>
+    </header>
+
+    <!-- Cards de Resumo -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-5">
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Receitas</p>
+        <p id="totalIncome" class="text-2xl font-bold text-emerald-400 mt-2">R$ 0,00</p>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-5">
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Despesas</p>
+        <p id="totalExpense" class="text-2xl font-bold text-rose-400 mt-2">R$ 0,00</p>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-5">
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Saldo Atual</p>
+        <p id="totalBalance" class="text-2xl font-bold text-white mt-2">R$ 0,00</p>
+      </div>
+    </section>
+
+    <!-- Formulário + Gráfico -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Formulário Nova Transação -->
+      <div class="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-xl p-6">
+        <h2 class="text-lg font-semibold text-white mb-4">Nova Transação</h2>
+        <form id="txForm" class="space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Tipo</label>
+              <select
+                id="type"
+                class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none"
+              >
+                <option value="expense">Despesa</option>
+                <option value="income">Receita</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Valor (R$)</label>
+              <input
+                type="number"
+                id="amount"
+                step="0.01"
+                min="0.01"
+                required
+                placeholder="150.00"
+                class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Categoria</label>
+              <input
+                type="text"
+                id="category"
+                required
+                placeholder="Alimentação, Salário..."
+                class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Data</label>
+              <input
+                type="date"
+                id="transactionDate"
+                required
+                class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Descrição</label>
+            <input
+              type="text"
+              id="description"
+              required
+              placeholder="Ex: Supermercado do mês"
+              class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none"
+            />
+          </div>
+
+          <button
+            type="submit"
+            class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm py-2.5 rounded-lg transition"
+          >
+            Adicionar Lançamento
+          </button>
+
+          <p id="formMessage" class="text-xs hidden"></p>
+        </form>
+      </div>
+
+      <!-- Gráfico de Despesas por Categoria -->
+      <div class="lg:col-span-7 bg-slate-900/90 border border-slate-800 rounded-xl p-6 flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-semibold text-white">Despesas por Categoria</h2>
+          <span id="txCountBadge" class="text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded-full">0 lançamentos</span>
+        </div>
+
+        <div class="relative h-64 flex items-center justify-center">
+          <canvas id="categoryChart"></canvas>
+          <p id="emptyChartMsg" class="text-sm text-slate-500 hidden">Nenhuma despesa registada neste período.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tabela de Histórico -->
+    <section class="bg-slate-900/90 border border-slate-800 rounded-xl p-6">
+      <h2 class="text-lg font-semibold text-white mb-4">Histórico de Transações</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
+              <th class="py-3 px-2">Data</th>
+              <th class="py-3 px-2">Descrição</th>
+              <th class="py-3 px-2">Categoria</th>
+              <th class="py-3 px-2">Tipo</th>
+              <th class="py-3 px-2 text-right">Valor</th>
+              <th class="py-3 px-2 text-right">Ação</th>
+            </tr>
+          </thead>
+          <tbody id="txTableBody" class="divide-y divide-slate-800/70 text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const currencyFmt = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+    const monthInput = document.getElementById("monthFilter");
+    const dateInput = document.getElementById("transactionDate");
+    const formMsg = document.getElementById("formMessage");
+    let chartInstance = null;
+
+    // Define a data de hoje por padrão no formulário
+    dateInput.value = new Date().toISOString().split("T")[0];
+
+    function showMessage(text, isError = false) {
+      formMsg.textContent = text;
+      formMsg.className = `text-xs mt-2 ${isError ? "text-rose-400" : "text-emerald-400"}`;
+      formMsg.classList.remove("hidden");
+    }
+
+    function extractErrorMessage(data) {
+      if (!data || !data.detail) return "Erro ao processar requisição.";
+      if (typeof data.detail === "string") return data.detail;
+      if (Array.isArray(data.detail)) {
+        return data.detail.map(err => err.msg || "Dado inválido").join(" | ");
+      }
+      return "Erro de validação.";
+    }
+
+    function renderChart(expensesByCategory) {
+      const labels = Object.keys(expensesByCategory);
+      const values = Object.values(expensesByCategory);
+      const canvas = document.getElementById("categoryChart");
+      const emptyMsg = document.getElementById("emptyChartMsg");
+
+      if (chartInstance) {
+        chartInstance.destroy();
+        chartInstance = null;
+      }
+
+      if (labels.length === 0) {
+        canvas.classList.add("hidden");
+        emptyMsg.classList.remove("hidden");
+        return;
+      }
+
+      canvas.classList.remove("hidden");
+      emptyMsg.classList.add("hidden");
+
+      chartInstance = new Chart(canvas, {
+        type: "doughnut",
+        data: {
+          labels,
+          datasets: [{
+            data: values,
+            backgroundColor: ["#6366f1", "#ec4899", "#f59e0b", "#10b981", "#06b6d4", "#8b5cf6"],
+            borderColor: "#0f172a",
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: "right",
+              labels: { color: "#cbd5e1", font: { size: 12 } }
+            }
+          }
+        }
+      });
+    }
+
+    async function loadDashboard() {
+      const month = monthInput.value;
+      const query = month ? `?month=${encodeURIComponent(month)}` : "";
+
+      const [summaryRes, txRes] = await Promise.all([
+        fetch(`/api/summary${query}`),
+        fetch(`/api/transactions${query}`)
+      ]);
+
+      const summary = await summaryRes.json();
+      const transactions = await txRes.json();
+
+      document.getElementById("totalIncome").textContent = currencyFmt.format(summary.total_income);
+      document.getElementById("totalExpense").textContent = currencyFmt.format(summary.total_expense);
+
+      const balanceEl = document.getElementById("totalBalance");
+      balanceEl.textContent = currencyFmt.format(summary.balance);
+      balanceEl.className = `text-2xl font-bold mt-2 ${summary.balance >= 0 ? "text-white" : "text-rose-400"}`;
+
+      document.getElementById("txCountBadge").textContent = `${summary.transaction_count} lançamentos`;
+      renderChart(summary.expenses_by_category);
+
+      const tbody = document.getElementById("txTableBody");
+      if (transactions.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-500">Nenhuma transação encontrada.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = transactions.map(tx => {
+        const isIncome = tx.type === "income";
+        return `
+          <tr class="hover:bg-slate-800/40">
+            <td class="py-3 px-2 text-slate-400">${tx.transaction_date}</td>
+            <td class="py-3 px-2 font-medium text-slate-100">${tx.description}</td>
+            <td class="py-3 px-2"><span class="bg-slate-800 text-slate-300 text-xs px-2 py-1 rounded">${tx.category}</span></td>
+            <td class="py-3 px-2">
+              <span class="text-xs font-medium ${isIncome ? "text-emerald-400" : "text-rose-400"}">
+                ${isIncome ? "Receita" : "Despesa"}
+              </span>
+            </td>
+            <td class="py-3 px-2 text-right font-semibold ${isIncome ? "text-emerald-400" : "text-rose-400"}">
+              ${isIncome ? "+" : "-"} ${currencyFmt.format(tx.amount)}
+            </td>
+            <td class="py-3 px-2 text-right">
+              <button onclick="deleteTx(${tx.id})" class="text-xs text-slate-400 hover:text-rose-400 transition">Excluir</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("txForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      formMsg.classList.add("hidden");
+
+      const payload = {
+        type: document.getElementById("type").value,
+        amount: parseFloat(document.getElementById("amount").value),
+        category: document.getElementById("category").value,
+        description: document.getElementById("description").value,
+        transaction_date: dateInput.value
+      };
+
+      const res = await fetch("/api/transactions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        const errData = await res.json();
+        showMessage(extractErrorMessage(errData), true);
+        return;
+      }
+
+      document.getElementById("amount").value = "";
+      document.getElementById("description").value = "";
+      showMessage("Lançamento adicionado com sucesso!");
+      await loadDashboard();
+    });
+
+    async function deleteTx(id) {
+      const res = await fetch(`/api/transactions/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        await loadDashboard();
+      }
+    }
+
+    monthInput.addEventListener("change", loadDashboard);
+    document.getElementById("clearFilterBtn").addEventListener("click", () => {
+      monthInput.value = "";
+      loadDashboard();
+    });
+
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const month = monthInput.value;
+      const query = month ? `?month=${encodeURIComponent(month)}` : "";
+      window.location.href = `/api/export/csv${query}`;
+    });
+
+    loadDashboard();
+  </script>
+</body>
+</html>
